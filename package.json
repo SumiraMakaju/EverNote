@@ -1,0 +1,4 @@
+{ "name": "evernote", "private": true, "workspaces": ["packages/*", "apps/*"],
+  "scripts": { "dev": "npm run dev -w web", "build": "npm run build -w web",
+    "test": "vitest run", "typecheck": "tsc --noEmit -p apps/web" },
+  "devDependencies": { "typescript": "^5", "vitest": "^3" } }
