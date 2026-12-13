@@ -7,6 +7,7 @@ export const entrySchema = z.object({
   id: z.string().uuid(),
   title: z.string(),
   content: z.string(),
+  documentJson: z.string().nullable().default(null),
   entryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   mood: z.enum(MOODS).nullable(),
   tags: z.array(z.string()),
@@ -29,7 +30,7 @@ export class JournalService {
   async create(today: string): Promise<JournalEntry> {
     const now = new Date().toISOString();
     const entry: JournalEntry = {
-      id: crypto.randomUUID(), title: "", content: "", entryDate: today,
+      id: crypto.randomUUID(), title: "", content: "", documentJson: null, entryDate: today,
       mood: null, tags: [], createdAt: now, updatedAt: now, deletedAt: null,
     };
     await this.repo.put(entry);

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { APP_NAME, type JournalEntry } from "@evernote/core";
 import { journal } from "../lib/journal";
 import Editor from "./Editor";
+import Backup from "./Backup";
 
 const today = () => new Date().toLocaleDateString("en-CA"); // local YYYY-MM-DD
 
@@ -59,6 +60,7 @@ export default function Home() {
           ))}
         </ul>
         {removed && <button onClick={() => setDeleted(removed, false)}>Restore deleted entry</button>}
+        <Backup onRestored={() => { setOpen(null); void refresh(); }} />
       </aside>
       {open ? (
         <Editor key={open.id} initial={open} onSaved={refresh} onDelete={() => setDeleted(open.id, true)} />

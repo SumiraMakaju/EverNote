@@ -1,3 +1,8 @@
 node_modules
 .next
 .env*
+
+out/
+target/
+*.db
+evernote-backup-*.json

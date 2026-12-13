@@ -1,1 +1,1 @@
-export default { transpilePackages: ["@evernote/core"] };
+export default { output: "export", transpilePackages: ["@evernote/core"] };

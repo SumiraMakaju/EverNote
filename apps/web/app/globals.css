@@ -20,3 +20,7 @@ article { display: flex; flex-direction: column; gap: 1rem; padding: 2rem; width
 textarea { flex: 1; min-height: 50vh; resize: vertical; font: 1.1rem/1.8 "Lora", serif; padding: 1.25rem; }
 .empty { place-self: center; padding: 2rem; }
 @media (max-width: 40rem) { main { grid-template-columns: 1fr; align-content: start; } }
+.tools { display: flex; flex-wrap: wrap; gap: .5rem; }
+.tools button[aria-pressed="true"] { background: var(--surface-secondary); font-weight: 600; }
+.page { flex: 1; display: flex; }
+.page .ProseMirror { flex: 1; min-height: 50vh; background: var(--surface); border-radius: 8px; font: 1.1rem/1.8 "Lora", serif; padding: 1.25rem; }
