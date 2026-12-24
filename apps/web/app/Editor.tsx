@@ -4,6 +4,7 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { MOODS, type JournalEntry } from "@evernote/core";
 import { journal } from "../lib/journal";
+import Photos from "./Photos";
 
 type Props = { initial: JournalEntry; onSaved: () => void; onDelete: () => void };
 
@@ -78,6 +79,7 @@ export default function Editor({ initial, onSaved, onDelete }: Props) {
         ))}
       </div>
       <EditorContent editor={editor} className="page" />
+      <Photos entryId={entry.id} />
       <div className="meta">
         <span role="status">{state}</span>
         <button onClick={onDelete} disabled={state === "Saving"}>Delete entry</button>

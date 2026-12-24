@@ -31,7 +31,13 @@ CREATE TABLE entry_tags (
   tag TEXT NOT NULL REFERENCES tags(name) ON DELETE CASCADE,
   PRIMARY KEY (entry_id, tag)
 );
-", "ALTER TABLE entries ADD COLUMN document_json TEXT;"];
+", "ALTER TABLE entries ADD COLUMN document_json TEXT;", "
+CREATE TABLE photos (
+  id TEXT PRIMARY KEY, entry_id TEXT NOT NULL REFERENCES entries(id) ON DELETE CASCADE,
+  data BLOB NOT NULL, created_at INTEGER NOT NULL
+);
+CREATE INDEX idx_photos_entry ON photos(entry_id);
+"];
 
 pub fn open(path: &Path, hex_key: &str) -> Result<Connection> {
     let mut db = Connection::open(path)?;
@@ -88,6 +94,51 @@ pub fn get(db: &Connection, id: &str) -> Result<Option<Entry>> {
     let mut stmt = db.prepare("SELECT * FROM entries WHERE id = ?1")?;
     let mut rows = stmt.query_map([id], |r| read(db, r))?;
     rows.next().transpose()
+}
+
+// Sent to the screen and into backups as base64 text, stored as raw bytes.
+mod b64 {
+    use base64::{engine::general_purpose::STANDARD, Engine};
+    use serde::{de::Error, Deserialize, Deserializer, Serializer};
+    pub fn serialize<S: Serializer>(v: &[u8], s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(&STANDARD.encode(v))
+    }
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<u8>, D::Error> {
+        STANDARD.decode(String::deserialize(d)?).map_err(D::Error::custom)
+    }
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct Photo {
+    pub id: String,
+    pub entry_id: String,
+    pub created_at: i64,
+    #[serde(with = "b64")]
+    pub data: Vec<u8>,
+}
+
+pub fn add_photo(db: &Connection, p: &Photo) -> Result<usize> {
+    db.execute(
+        "INSERT OR IGNORE INTO photos (id, entry_id, data, created_at) VALUES (?1,?2,?3,?4)",
+        params![p.id, p.entry_id, p.data, p.created_at],
+    )
+}
+
+// Pass None to get every photo, for backups.
+pub fn photos(db: &Connection, entry_id: Option<&str>) -> Result<Vec<Photo>> {
+    let mut stmt = db.prepare(
+        "SELECT id, entry_id, created_at, data FROM photos
+         WHERE ?1 IS NULL OR entry_id = ?1 ORDER BY created_at",
+    )?;
+    let rows = stmt.query_map([entry_id], |r| {
+        Ok(Photo { id: r.get(0)?, entry_id: r.get(1)?, created_at: r.get(2)?, data: r.get(3)? })
+    })?;
+    rows.collect()
+}
+
+pub fn delete_photo(db: &Connection, id: &str) -> Result<usize> {
+    db.execute("DELETE FROM photos WHERE id = ?1", [id])
 }
 
 #[cfg(test)]

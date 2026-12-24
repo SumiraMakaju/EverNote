@@ -1,12 +1,18 @@
 mod backup;
 mod db;
+mod lock;
 
 use keyring::Entry as Secret;
 use rusqlite::Connection;
-use std::{path::Path, sync::Mutex};
+use serde::Serialize;
+use std::{path::{Path, PathBuf}, sync::Mutex};
 use tauri::{Manager, State};
 
 struct Db(Mutex<Connection>);
+struct LockState {
+    lock: Mutex<lock::Lock>,
+    file: PathBuf,
+}
 type Reply<T> = Result<T, String>;
 
 fn text<E: ToString>(e: E) -> String { e.to_string() }
@@ -27,25 +33,84 @@ fn load_key(db_path: &Path) -> Reply<String> {
     }
 }
 
+// Every command that touches diary data calls this first, so the lock is enforced here
+// in Rust and not only by the screen.
+fn guard(state: &State<LockState>) -> Reply<()> {
+    if state.lock.lock().map_err(text)?.unlocked() {
+        Ok(())
+    } else {
+        Err("EverNote is locked.".into())
+    }
+}
+
+fn save_lock(file: &Path, phc: &str) -> Reply<()> {
+    std::fs::write(file, serde_json::json!({ "phc": phc }).to_string()).map_err(text)
+}
+
+#[derive(Serialize)]
+struct LockInfo {
+    configured: bool,
+    unlocked: bool,
+}
+
 #[tauri::command]
-fn get_entry(state: State<Db>, id: String) -> Reply<Option<db::Entry>> {
+fn lock_status(state: State<LockState>) -> Reply<LockInfo> {
+    let lock = state.lock.lock().map_err(text)?;
+    Ok(LockInfo { configured: lock.configured(), unlocked: lock.unlocked() })
+}
+
+#[tauri::command]
+fn set_password(state: State<LockState>, password: String) -> Reply<()> {
+    let phc = state.lock.lock().map_err(text)?.set(&password)?;
+    save_lock(&state.file, &phc)
+}
+
+#[tauri::command]
+fn unlock_app(state: State<LockState>, password: String) -> Reply<()> {
+    state.lock.lock().map_err(text)?.unlock(&password)
+}
+
+#[tauri::command]
+fn lock_app(state: State<LockState>) -> Reply<()> {
+    state.lock.lock().map_err(text)?.lock();
+    Ok(())
+}
+
+#[tauri::command]
+fn change_password(state: State<LockState>, current: String, new: String) -> Reply<()> {
+    let phc = state.lock.lock().map_err(text)?.change(&current, &new)?;
+    save_lock(&state.file, &phc)
+}
+
+#[tauri::command]
+fn get_entry(lock: State<LockState>, state: State<Db>, id: String) -> Reply<Option<db::Entry>> {
+    guard(&lock)?;
     db::get(&*state.0.lock().map_err(text)?, &id).map_err(text)
 }
 
 #[tauri::command]
-fn list_entries(state: State<Db>) -> Reply<Vec<db::Entry>> {
+fn list_entries(lock: State<LockState>, state: State<Db>) -> Reply<Vec<db::Entry>> {
+    guard(&lock)?;
     db::list(&*state.0.lock().map_err(text)?).map_err(text)
 }
 
 #[tauri::command]
-fn put_entry(state: State<Db>, entry: db::Entry) -> Reply<()> {
+fn put_entry(lock: State<LockState>, state: State<Db>, entry: db::Entry) -> Reply<()> {
+    guard(&lock)?;
     db::put(&mut *state.0.lock().map_err(text)?, &entry).map_err(text)
 }
 
 #[tauri::command]
-fn export_backup(app: tauri::AppHandle, state: State<Db>, password: String) -> Reply<String> {
-    let entries = db::list(&*state.0.lock().map_err(text)?).map_err(text)?;
-    let file = backup::seal(&entries, &password)?;
+fn export_backup(lock: State<LockState>, app: tauri::AppHandle, state: State<Db>, password: String) -> Reply<String> {
+    guard(&lock)?;
+    let contents = {
+        let conn = state.0.lock().map_err(text)?;
+        backup::Contents {
+            entries: db::list(&conn).map_err(text)?,
+            photos: db::photos(&conn, None).map_err(text)?,
+        }
+    };
+    let file = backup::seal(&contents, &password)?;
     let stamp = std::time::UNIX_EPOCH.elapsed().map_err(text)?.as_secs();
     let path = app.path().document_dir().map_err(text)?.join(format!("evernote-backup-{stamp}.json"));
     std::fs::write(&path, file).map_err(text)?;
@@ -53,9 +118,28 @@ fn export_backup(app: tauri::AppHandle, state: State<Db>, password: String) -> R
 }
 
 #[tauri::command]
-fn restore_backup(state: State<Db>, file: String, password: String) -> Reply<usize> {
-    let entries = backup::unseal(&file, &password)?;
-    backup::merge(&mut *state.0.lock().map_err(text)?, &entries)
+fn restore_backup(lock: State<LockState>, state: State<Db>, file: String, password: String) -> Reply<usize> {
+    guard(&lock)?;
+    let contents = backup::unseal(&file, &password)?;
+    backup::merge(&mut *state.0.lock().map_err(text)?, &contents)
+}
+
+#[tauri::command]
+fn add_photo(lock: State<LockState>, state: State<Db>, photo: db::Photo) -> Reply<()> {
+    guard(&lock)?;
+    db::add_photo(&*state.0.lock().map_err(text)?, &photo).map(|_| ()).map_err(text)
+}
+
+#[tauri::command]
+fn list_photos(lock: State<LockState>, state: State<Db>, entry_id: String) -> Reply<Vec<db::Photo>> {
+    guard(&lock)?;
+    db::photos(&*state.0.lock().map_err(text)?, Some(&entry_id)).map_err(text)
+}
+
+#[tauri::command]
+fn delete_photo(lock: State<LockState>, state: State<Db>, id: String) -> Reply<()> {
+    guard(&lock)?;
+    db::delete_photo(&*state.0.lock().map_err(text)?, &id).map(|_| ()).map_err(text)
 }
 
 pub fn run() {
@@ -66,9 +150,20 @@ pub fn run() {
             let path = dir.join("journal.db");
             let key = load_key(&path)?;
             app.manage(Db(Mutex::new(db::open(&path, &key)?)));
+
+            let file = dir.join("lock.json");
+            let phc = std::fs::read_to_string(&file)
+                .ok()
+                .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
+                .and_then(|v| v["phc"].as_str().map(String::from));
+            app.manage(LockState { lock: Mutex::new(lock::Lock::new(phc)), file });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![get_entry, list_entries, put_entry, export_backup, restore_backup])
+        .invoke_handler(tauri::generate_handler![
+            lock_status, set_password, unlock_app, lock_app, change_password,
+            get_entry, list_entries, put_entry, export_backup, restore_backup,
+            add_photo, list_photos, delete_photo
+        ])
         .run(tauri::generate_context!())
         .expect("error while running EverNote");
 }
