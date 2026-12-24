@@ -95,3 +95,17 @@ export function moodCounts(timeline: MoodDay[]): Record<Mood, number> {
   for (const d of timeline) if (d.mood) counts[d.mood]++;
   return counts;
 }
+
+
+// Days in a row, ending today, with at least one entry. If today has no entry yet,
+// the streak is still alive when yesterday has one.
+export function writingStreak(entries: JournalEntry[], today: string): number {
+  const days = new Set(entries.filter((e) => !e.deletedAt).map((e) => e.entryDate));
+  let day = days.has(today) ? today : addDays(today, -1);
+  let streak = 0;
+  while (days.has(day)) {
+    streak++;
+    day = addDays(day, -1);
+  }
+  return streak;
+}

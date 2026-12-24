@@ -57,3 +57,8 @@ button.day:hover { filter: brightness(1.08); }
 .trash-row { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between; background: var(--surface); border-radius: 8px; padding: .65rem .8rem; }
 .trash-actions { display: flex; gap: .5rem; }
 li.trash-row button, .trash-actions button { width: auto; display: inline-block; background: var(--surface-secondary); }
+.home header p { margin: .25rem 0 0; }
+.home .primary { align-self: flex-start; }
+.stats { display: flex; flex-wrap: wrap; gap: 1rem; }
+.stat { margin: 0; background: var(--surface); border-radius: 8px; padding: 1rem 1.25rem; min-width: 9rem; }
+.stat strong { display: block; font: 600 2.2rem "Cormorant Garamond", serif; }

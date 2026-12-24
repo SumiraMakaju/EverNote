@@ -6,6 +6,7 @@ import Editor from "./Editor";
 import Backup from "./Backup";
 import MoodHistory from "./MoodHistory";
 import TrashView from "./TrashView";
+import HomeScreen from "./HomeScreen";
 
 const today = () => new Date().toLocaleDateString("en-CA"); // local YYYY-MM-DD
 
@@ -49,6 +50,7 @@ export default function Home() {
       <aside>
         <h1>{APP_NAME}</h1>
         <button className="primary" onClick={write}>Write an entry</button>
+        <button onClick={() => { setView("journal"); setOpen(null); }}>Home</button>
         <button onClick={() => setView("mood")}>Mood history</button>
         <button onClick={() => setView("trash")}>Recently deleted</button>
         <input aria-label="Search entries" placeholder="Search entries" value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -75,7 +77,7 @@ export default function Home() {
       ) : open ? (
         <Editor key={open.id} initial={open} onSaved={refresh} onDelete={() => setDeleted(open.id, true)} />
       ) : (
-        <p className="empty">Choose an entry, or write a new one.</p>
+        <HomeScreen onWrite={write} onOpen={setOpen} />
       )}
     </main>
   );
