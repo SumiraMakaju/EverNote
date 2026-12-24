@@ -24,17 +24,27 @@ textarea { flex: 1; min-height: 50vh; resize: vertical; font: 1.1rem/1.8 "Lora",
 .tools button[aria-pressed="true"] { background: var(--surface-secondary); font-weight: 600; }
 .page { flex: 1; display: flex; }
 .page .ProseMirror { flex: 1; min-height: 50vh; background: var(--surface); border-radius: 8px; font: 1.1rem/1.8 "Lora", serif; padding: 1.25rem; }
-
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: .75rem; }
+.gallery figure { margin: 0; display: grid; gap: .35rem; }
+.gallery img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; }
 .mood-Calm { background: #7C9A8E; }
 .mood-Glad { background: #D9A441; }
 .mood-Tender { background: #C9788A; }
 .mood-Tired { background: #8E8AA6; }
 .mood-Heavy { background: #5B6B7A; }
 .mood-none { background: var(--surface-secondary); }
-.mood-grid { display: grid; grid-template-rows: repeat(7, 1.4rem); grid-auto-flow: column; grid-auto-columns: 1.4rem; gap: 4px; overflow-x: auto; padding-bottom: .5rem; }
-.mood-grid span { border-radius: 4px; }
 .mood-counts { gap: .75rem; }
 .mood-counts li { display: grid; grid-template-columns: 1rem 5rem 1fr 5rem; gap: .75rem; align-items: center; }
 .swatch { width: 1rem; height: 1rem; border-radius: 4px; }
 .bar { background: var(--surface-secondary); border-radius: 4px; height: .75rem; overflow: hidden; }
 .bar span { display: block; height: 100%; border-radius: 4px; }
+.calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.weekday { text-align: center; font-weight: 600; padding: .25rem 0; }
+.day { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; min-height: 4.5rem; padding: .4rem .5rem; border-radius: 8px; text-align: left; border: 0; }
+.day:not([class*="mood-"]) { background: var(--surface); }
+.day .num { font-weight: 600; }
+.day .tag { font-size: .75rem; }
+.day.mood-Calm, .day.mood-Glad, .day.mood-Tender, .day.mood-Tired { color: #241a14; }
+.day.mood-Heavy { color: #fff; }
+.day.today { outline: 2px solid var(--foreground); outline-offset: 1px; }
+button.day:hover { filter: brightness(1.08); }

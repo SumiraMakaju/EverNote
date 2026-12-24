@@ -67,7 +67,7 @@ export default function Home() {
         <Backup onRestored={() => { setOpen(null); void refresh(); }} />
       </aside>
       {view === "mood" ? (
-        <MoodHistory onClose={() => setView("journal")} />
+        <MoodHistory onClose={() => setView("journal")} onOpen={(e) => { setView("journal"); setOpen(e); }} />
       ) : open ? (
         <Editor key={open.id} initial={open} onSaved={refresh} onDelete={() => setDeleted(open.id, true)} />
       ) : (
