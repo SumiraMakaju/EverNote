@@ -178,3 +178,11 @@ mod tests {
         let _ = std::fs::remove_file(&path);
     }
 }
+
+// Erases an entry for good, but only if it is already in the trash.
+// Its photos and tag links are removed with it.
+pub fn purge_entry(db: &Connection, id: &str) -> Result<usize> {
+    let removed = db.execute("DELETE FROM entries WHERE id = ?1 AND deleted_at IS NOT NULL", [id])?;
+    db.execute("DELETE FROM tags WHERE name NOT IN (SELECT tag FROM entry_tags)", [])?;
+    Ok(removed)
+}

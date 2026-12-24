@@ -22,6 +22,7 @@ export interface EntryRepository {
   get(id: string): Promise<JournalEntry | undefined>;
   list(): Promise<JournalEntry[]>;
   put(entry: JournalEntry): Promise<void>;
+  remove(id: string): Promise<void>;
 }
 
 export class JournalService {
@@ -47,6 +48,18 @@ export class JournalService {
       .filter((e) => !e.deletedAt)
       .filter((e) => [e.title, e.content, ...e.tags].join(" ").toLowerCase().includes(q))
       .sort((a, b) => b.entryDate.localeCompare(a.entryDate) || b.createdAt.localeCompare(a.createdAt));
+  }
+
+  async listDeleted(): Promise<JournalEntry[]> {
+    return (await this.repo.list())
+      .filter((e) => e.deletedAt)
+      .sort((a, b) => (b.deletedAt ?? "").localeCompare(a.deletedAt ?? ""));
+  }
+
+  // Only an entry that is already in the trash can be erased for good.
+  async purge(id: string): Promise<void> {
+    const entry = await this.repo.get(id);
+    if (entry?.deletedAt) await this.repo.remove(id);
   }
 
   // Soft delete, so an entry can always be brought back.

@@ -101,6 +101,12 @@ fn put_entry(lock: State<LockState>, state: State<Db>, entry: db::Entry) -> Repl
 }
 
 #[tauri::command]
+fn purge_entry(lock: State<LockState>, state: State<Db>, id: String) -> Reply<()> {
+    guard(&lock)?;
+    db::purge_entry(&*state.0.lock().map_err(text)?, &id).map(|_| ()).map_err(text)
+}
+
+#[tauri::command]
 fn export_backup(lock: State<LockState>, app: tauri::AppHandle, state: State<Db>, password: String) -> Reply<String> {
     guard(&lock)?;
     let contents = {
@@ -161,7 +167,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             lock_status, set_password, unlock_app, lock_app, change_password,
-            get_entry, list_entries, put_entry, export_backup, restore_backup,
+            get_entry, list_entries, put_entry, purge_entry, export_backup, restore_backup,
             add_photo, list_photos, delete_photo
         ])
         .run(tauri::generate_context!())

@@ -5,6 +5,7 @@ import { journal } from "../lib/journal";
 import Editor from "./Editor";
 import Backup from "./Backup";
 import MoodHistory from "./MoodHistory";
+import TrashView from "./TrashView";
 
 const today = () => new Date().toLocaleDateString("en-CA"); // local YYYY-MM-DD
 
@@ -12,7 +13,7 @@ export default function Home() {
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<JournalEntry | null>(null);
-  const [view, setView] = useState<"journal" | "mood">("journal");
+  const [view, setView] = useState<"journal" | "mood" | "trash">("journal");
   const [removed, setRemoved] = useState<string | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
 
@@ -49,6 +50,7 @@ export default function Home() {
         <h1>{APP_NAME}</h1>
         <button className="primary" onClick={write}>Write an entry</button>
         <button onClick={() => setView("mood")}>Mood history</button>
+        <button onClick={() => setView("trash")}>Recently deleted</button>
         <input aria-label="Search entries" placeholder="Search entries" value={query} onChange={(e) => setQuery(e.target.value)} />
         {status === "loading" && <p>Opening your journal…</p>}
         {status === "error" && <p role="alert">Your browser could not open local storage. Check that site data is allowed, then reload.</p>}
@@ -63,11 +65,13 @@ export default function Home() {
             </li>
           ))}
         </ul>
-        {removed && <button onClick={() => setDeleted(removed, false)}>Restore deleted entry</button>}
+        {removed && <button onClick={() => setDeleted(removed, false)}>Undo delete</button>}
         <Backup onRestored={() => { setOpen(null); void refresh(); }} />
       </aside>
       {view === "mood" ? (
         <MoodHistory onClose={() => setView("journal")} onOpen={(e) => { setView("journal"); setOpen(e); }} />
+      ) : view === "trash" ? (
+        <TrashView onChanged={refresh} onClose={() => setView("journal")} />
       ) : open ? (
         <Editor key={open.id} initial={open} onSaved={refresh} onDelete={() => setDeleted(open.id, true)} />
       ) : (
