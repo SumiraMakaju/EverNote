@@ -55,3 +55,30 @@ export class JournalService {
     if (entry) await this.save({ ...entry, deletedAt: deleted ? new Date().toISOString() : null });
   }
 }
+
+export type Mood = (typeof MOODS)[number];
+export type MoodDay = { date: string; mood: Mood | null };
+
+const addDays = (date: string, n: number) =>
+  new Date(Date.parse(`${date}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+// One entry per day for the last `days` days ending on `end`. If a day has several
+// entries with a mood, the most recently written one wins.
+export function moodTimeline(entries: JournalEntry[], end: string, days: number): MoodDay[] {
+  const latest = new Map<string, JournalEntry>();
+  for (const e of entries) {
+    if (e.deletedAt || !e.mood) continue;
+    const seen = latest.get(e.entryDate);
+    if (!seen || e.createdAt > seen.createdAt) latest.set(e.entryDate, e);
+  }
+  return Array.from({ length: days }, (_, i) => {
+    const date = addDays(end, i - days + 1);
+    return { date, mood: latest.get(date)?.mood ?? null };
+  });
+}
+
+export function moodCounts(timeline: MoodDay[]): Record<Mood, number> {
+  const counts = Object.fromEntries(MOODS.map((m) => [m, 0])) as Record<Mood, number>;
+  for (const d of timeline) if (d.mood) counts[d.mood]++;
+  return counts;
+}

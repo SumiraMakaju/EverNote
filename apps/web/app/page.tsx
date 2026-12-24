@@ -4,6 +4,7 @@ import { APP_NAME, type JournalEntry } from "@evernote/core";
 import { journal } from "../lib/journal";
 import Editor from "./Editor";
 import Backup from "./Backup";
+import MoodHistory from "./MoodHistory";
 
 const today = () => new Date().toLocaleDateString("en-CA"); // local YYYY-MM-DD
 
@@ -11,6 +12,7 @@ export default function Home() {
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<JournalEntry | null>(null);
+  const [view, setView] = useState<"journal" | "mood">("journal");
   const [removed, setRemoved] = useState<string | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
 
@@ -26,6 +28,7 @@ export default function Home() {
 
   async function write() {
     try {
+      setView("journal");
       setOpen(await journal.create(today()));
       await refresh();
     } catch {
@@ -45,6 +48,7 @@ export default function Home() {
       <aside>
         <h1>{APP_NAME}</h1>
         <button className="primary" onClick={write}>Write an entry</button>
+        <button onClick={() => setView("mood")}>Mood history</button>
         <input aria-label="Search entries" placeholder="Search entries" value={query} onChange={(e) => setQuery(e.target.value)} />
         {status === "loading" && <p>Opening your journal…</p>}
         {status === "error" && <p role="alert">Your browser could not open local storage. Check that site data is allowed, then reload.</p>}
@@ -52,7 +56,7 @@ export default function Home() {
         <ul>
           {entries.map((e) => (
             <li key={e.id}>
-              <button aria-current={open?.id === e.id} onClick={async () => setOpen((await journal.search()).find((x) => x.id === e.id) ?? null)}>
+              <button aria-current={open?.id === e.id} onClick={async () => { setView("journal"); setOpen((await journal.search()).find((x) => x.id === e.id) ?? null); }}>
                 <strong>{e.title || "Untitled"}</strong>
                 <span>{e.entryDate}{e.mood ? `, ${e.mood}` : ""}</span>
               </button>
@@ -62,7 +66,9 @@ export default function Home() {
         {removed && <button onClick={() => setDeleted(removed, false)}>Restore deleted entry</button>}
         <Backup onRestored={() => { setOpen(null); void refresh(); }} />
       </aside>
-      {open ? (
+      {view === "mood" ? (
+        <MoodHistory onClose={() => setView("journal")} />
+      ) : open ? (
         <Editor key={open.id} initial={open} onSaved={refresh} onDelete={() => setDeleted(open.id, true)} />
       ) : (
         <p className="empty">Choose an entry, or write a new one.</p>
