@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { APP_NAME } from "@evernote/core";
 import LockGate from "./LockGate";
 import Sprig from "./Sprig";
+import Backdrop from "./Backdrop";
 import ThemePicker from "./ThemePicker";
 import "./globals.css";
 
@@ -18,6 +19,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=DM+Sans:wght@400;600&family=Lora&display=swap" />
       </head>
       <body>
+        <Backdrop />
         <div className="decor" aria-hidden="true">
           <Sprig className="d1" />
           <Sprig className="d2" mirror />

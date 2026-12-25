@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { writingStreak, type JournalEntry } from "@evernote/core";
 import { journal } from "../lib/journal";
+import Sprig, { Flower } from "./Sprig";
 
 export default function HomeScreen({ onWrite, onOpen }: { onWrite: () => void; onOpen: (entry: JournalEntry) => void }) {
   const [entries, setEntries] = useState<JournalEntry[] | null>(null);
@@ -24,8 +25,15 @@ export default function HomeScreen({ onWrite, onOpen }: { onWrite: () => void; o
   return (
     <article className="home">
       <header>
-        <h2>{greeting}</h2>
-        <p>{now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</p>
+        <div>
+          <h2>{greeting}</h2>
+          <p>{now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</p>
+        </div>
+        <div className="home-art" aria-hidden="true">
+          <Flower petal="var(--leaf-2)" core="var(--leaf-1)" className="h1" />
+          <Sprig className="h2" />
+          <Flower petal="var(--leaf-4)" core="var(--leaf-3)" className="h3" />
+        </div>
       </header>
 
       {entries.length === 0 ? (

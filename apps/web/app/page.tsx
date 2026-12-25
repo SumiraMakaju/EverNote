@@ -7,6 +7,7 @@ import Backup from "./Backup";
 import MoodHistory from "./MoodHistory";
 import TrashView from "./TrashView";
 import HomeScreen from "./HomeScreen";
+import Sprig, { Flower } from "./Sprig";
 
 const today = () => new Date().toLocaleDateString("en-CA"); // local YYYY-MM-DD
 
@@ -69,6 +70,12 @@ export default function Home() {
         </ul>
         {removed && <button onClick={() => setDeleted(removed, false)}>Undo delete</button>}
         <Backup onRestored={() => { setOpen(null); void refresh(); }} />
+        <div className="aside-art" aria-hidden="true">
+          <Sprig className="a1" />
+          <Flower petal="var(--leaf-4)" core="var(--leaf-1)" className="a2" />
+          <Sprig className="a3" mirror />
+          <Flower petal="var(--leaf-1)" core="var(--leaf-2)" className="a4" />
+        </div>
       </aside>
       {view === "mood" ? (
         <MoodHistory onClose={() => setView("journal")} onOpen={(e) => { setView("journal"); setOpen(e); }} />
