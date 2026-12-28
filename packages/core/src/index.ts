@@ -109,3 +109,46 @@ export function writingStreak(entries: JournalEntry[], today: string): number {
   }
   return streak;
 }
+
+//Scrapbook
+
+export const PAGE_WIDTH = 960;
+export const PAGE_HEIGHT = 640;
+
+export const PAPERS = [
+  { id: "cream", label: "Cream" }, { id: "dots", label: "Dotted" }, { id: "grid", label: "Grid" },
+  { id: "lined", label: "Lined" }, { id: "kraft", label: "Kraft" }, { id: "blush", label: "Blush" },
+  { id: "sage", label: "Sage" }, { id: "night", label: "Night sky" },
+] as const;
+export type PaperId = (typeof PAPERS)[number]["id"];
+
+export type PageItem = {
+  id: string;
+  kind: "photo" | "text" | "sticker" | "tape";
+  x: number; y: number; w: number; h: number;
+  rotation: number;
+  z: number;
+  imageId?: string;
+  text?: string;
+  color?: string;
+  sticker?: string;
+  fontSize?: number;
+};
+
+export type Scrapbook = { id: string; title: string; createdAt: string; updatedAt: string };
+export type ScrapPage = { id: string; bookId: string; position: number; paper: PaperId; items: PageItem[]; updatedAt: string };
+
+export const frontZ = (items: PageItem[]) => Math.max(0, ...items.map((i) => i.z)) + 1;
+export const backZ = (items: PageItem[]) => Math.min(0, ...items.map((i) => i.z)) - 1;
+
+// Resizes an item from its bottom-right corner while the top-left corner stays where it is on
+// the page, even when the item is rotated.
+export function resizeFromCorner(item: PageItem, w: number, h: number): PageItem {
+  const rad = (item.rotation * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  const corner = { x: item.x + item.w / 2 + (-item.w / 2) * cos - (-item.h / 2) * sin, y: item.y + item.h / 2 + (-item.w / 2) * sin + (-item.h / 2) * cos };
+  const cx = corner.x - ((-w / 2) * cos - (-h / 2) * sin);
+  const cy = corner.y - ((-w / 2) * sin + (-h / 2) * cos);
+  return { ...item, w, h, x: cx - w / 2, y: cy - h / 2 };
+}

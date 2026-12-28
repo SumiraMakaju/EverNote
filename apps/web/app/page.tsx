@@ -7,6 +7,7 @@ import Backup from "./Backup";
 import MoodHistory from "./MoodHistory";
 import TrashView from "./TrashView";
 import HomeScreen from "./HomeScreen";
+import ScrapbookSection from "./Scrapbook";
 import Sprig, { Flower } from "./Sprig";
 
 const today = () => new Date().toLocaleDateString("en-CA"); // local YYYY-MM-DD
@@ -15,7 +16,7 @@ export default function Home() {
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<JournalEntry | null>(null);
-  const [view, setView] = useState<"journal" | "mood" | "trash">("journal");
+  const [view, setView] = useState<"journal" | "mood" | "scrapbook" | "trash">("journal");
   const [removed, setRemoved] = useState<string | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
 
@@ -53,6 +54,7 @@ export default function Home() {
         <button className="primary" onClick={write}>Write an entry</button>
         <button onClick={() => { setView("journal"); setOpen(null); }}>Home</button>
         <button onClick={() => setView("mood")}>Mood history</button>
+        <button onClick={() => setView("scrapbook")}>Scrapbook</button>
         <button onClick={() => setView("trash")}>Recently deleted</button>
         <input aria-label="Search entries" placeholder="Search entries" value={query} onChange={(e) => setQuery(e.target.value)} />
         {status === "loading" && <p>Opening your journal…</p>}
@@ -79,6 +81,8 @@ export default function Home() {
       </aside>
       {view === "mood" ? (
         <MoodHistory onClose={() => setView("journal")} onOpen={(e) => { setView("journal"); setOpen(e); }} />
+      ) : view === "scrapbook" ? (
+        <ScrapbookSection onClose={() => setView("journal")} />
       ) : view === "trash" ? (
         <TrashView onChanged={refresh} onClose={() => setView("journal")} />
       ) : open ? (
